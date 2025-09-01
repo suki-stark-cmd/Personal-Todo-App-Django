@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Category - Todo List</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'tasks/css/modern-style.css' %}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>➕ Add Category</h1>
+            <p>Create a new category to organize your tasks</p>
+        </div>
+
+        <!-- Navigation -->
+        <div class="nav-buttons">
+            <a href="{% url 'category_list' %}" class="btn btn-secondary">
+                ← Back to Categories
+            </a>
+        </div>
+
+        <!-- Form Container -->
+        <div class="form-container">
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+
+            <form method="post" class="todo-form">
+                {% csrf_token %}
+                
+                <div class="form-group">
+                    <label for="name">Category Name *</label>
+                    <input type="text" 
+                           id="name" 
+                           name="name" 
+                           class="form-control" 
+                           required 
+                           maxlength="100" 
+                           placeholder="e.g., Work, Personal, Shopping..."
+                           autocomplete="off">
+                </div>
+
+                <div class="form-group">
+                    <label for="icon">Icon</label>
+                    <div class="icon-selector">
+                        <input type="text" 
+                               id="icon" 
+                               name="icon" 
+                               class="form-control" 
+                               value="📋" 
+                               maxlength="4" 
+                               placeholder="📋">
+                        <div class="icon-suggestions">
+                            <span class="icon-option" onclick="selectIcon('📋')">📋</span>
+                            <span class="icon-option" onclick="selectIcon('💼')">💼</span>
+                            <span class="icon-option" onclick="selectIcon('🏠')">🏠</span>
+                            <span class="icon-option" onclick="selectIcon('🛒')">🛒</span>
+                            <span class="icon-option" onclick="selectIcon('🎯')">🎯</span>
+                            <span class="icon-option" onclick="selectIcon('💡')">💡</span>
+                            <span class="icon-option" onclick="selectIcon('🎨')">🎨</span>
+                            <span class="icon-option" onclick="selectIcon('🏃')">🏃</span>
+                            <span class="icon-option" onclick="selectIcon('📚')">📚</span>
+                            <span class="icon-option" onclick="selectIcon('💰')">💰</span>
+                            <span class="icon-option" onclick="selectIcon('❤️')">❤️</span>
+                            <span class="icon-option" onclick="selectIcon('🌟')">🌟</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="color">Color</label>
+                    <div class="color-selector">
+                        <input type="color" 
+                               id="color" 
+                               name="color" 
+                               class="form-control color-input" 
+                               value="#3b82f6">
+                        <div class="color-suggestions">
+                            <span class="color-option" style="background-color: #3b82f6;" onclick="selectColor('#3b82f6')"></span>
+                            <span class="color-option" style="background-color: #10b981;" onclick="selectColor('#10b981')"></span>
+                            <span class="color-option" style="background-color: #f59e0b;" onclick="selectColor('#f59e0b')"></span>
+                            <span class="color-option" style="background-color: #ef4444;" onclick="selectColor('#ef4444')"></span>
+                            <span class="color-option" style="background-color: #8b5cf6;" onclick="selectColor('#8b5cf6')"></span>
+                            <span class="color-option" style="background-color: #06b6d4;" onclick="selectColor('#06b6d4')"></span>
+                            <span class="color-option" style="background-color: #84cc16;" onclick="selectColor('#84cc16')"></span>
+                            <span class="color-option" style="background-color: #f97316;" onclick="selectColor('#f97316')"></span>
+                            <span class="color-option" style="background-color: #ec4899;" onclick="selectColor('#ec4899')"></span>
+                            <span class="color-option" style="background-color: #6b7280;" onclick="selectColor('#6b7280')"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Preview</label>
+                    <div class="category-preview">
+                        <span id="preview-icon">📋</span>
+                        <span id="preview-name">Category Name</span>
+                        <span id="preview-color" style="background-color: #3b82f6;"></span>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">
+                        ✅ Create Category
+                    </button>
+                    <a href="{% url 'category_list' %}" class="btn btn-secondary">
+                        ❌ Cancel
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function selectIcon(icon) {
+            document.getElementById('icon').value = icon;
+            updatePreview();
+        }
+
+        function selectColor(color) {
+            document.getElementById('color').value = color;
+            updatePreview();
+        }
+
+        function updatePreview() {
+            const name = document.getElementById('name').value || 'Category Name';
+            const icon = document.getElementById('icon').value || '📋';
+            const color = document.getElementById('color').value || '#3b82f6';
+
+            document.getElementById('preview-name').textContent = name;
+            document.getElementById('preview-icon').textContent = icon;
+            document.getElementById('preview-color').style.backgroundColor = color;
+        }
+
+        // Update preview on input changes
+        document.getElementById('name').addEventListener('input', updatePreview);
+        document.getElementById('icon').addEventListener('input', updatePreview);
+        document.getElementById('color').addEventListener('input', updatePreview);
+
+        // Auto-focus on name field
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('name').focus();
+        });
+    </script>
+</body>
+</html>

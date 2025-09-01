@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Todo</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'tasks/css/modern-style.css' %}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>✏️ Edit Todo</h1>
+            <p>Update your task details</p>
+        </div>
+
+        <!-- Navigation -->
+        <div class="nav-buttons">
+            <a href="{% url 'todo_list' %}" class="btn btn-secondary">
+                ← Back to List
+            </a>
+        </div>
+
+        <!-- Form Container -->
+        <div class="form-container">
+            <form method="post" class="todo-form">
+                {% csrf_token %}
+                
+                <div class="form-group">
+                    <label for="title">Todo Title *</label>
+                    <input type="text" 
+                           id="title" 
+                           name="title" 
+                           class="form-control" 
+                           required 
+                           maxlength="200" 
+                           value="{{ todo.title }}"
+                           autocomplete="off">
+                </div>
+
+                <div class="form-group">
+                    <label for="description">Description</label>
+                    <textarea id="description" 
+                              name="description" 
+                              class="form-control" 
+                              rows="4" 
+                              placeholder="Optional: Add more details about your todo...">{{ todo.description }}</textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="priority">Priority</label>
+                    <select id="priority" name="priority" class="form-control">
+                        <option value="low" {% if todo.priority == 'low' %}selected{% endif %}>🟢 Low Priority</option>
+                        <option value="medium" {% if todo.priority == 'medium' %}selected{% endif %}>🟡 Medium Priority</option>
+                        <option value="high" {% if todo.priority == 'high' %}selected{% endif %}>🔴 High Priority</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="due_date">Due Date & Time</label>
+                    <input type="datetime-local" 
+                           id="due_date" 
+                           name="due_date" 
+                           class="form-control"
+                           value="{% if todo.due_date %}{{ todo.due_date|date:'Y-m-d\TH:i' }}{% endif %}">
+                    <small style="color: var(--text-muted); font-size: 0.85rem; margin-top: 0.25rem; display: block;">
+                        Optional: Set a deadline for this todo
+                    </small>
+                </div>
+
+                <div class="form-group">
+                    <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                        <input type="checkbox" 
+                               name="completed" 
+                               {% if todo.completed %}checked{% endif %}
+                               style="transform: scale(1.2);">
+                        <span>Mark as completed</span>
+                    </label>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">
+                        💾 Update Todo
+                    </button>
+                    <a href="{% url 'todo_list' %}" class="btn btn-secondary">
+                        ❌ Cancel
+                    </a>
+                    <a href="{% url 'delete_todo' todo.id %}" 
+                       class="btn btn-danger" 
+                       onclick="return confirm('Are you sure you want to delete this todo?')">
+                        🗑️ Delete
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Auto-focus on title field
+            document.getElementById('title').focus();
+            
+            // Select all text in title field for easy editing
+            document.getElementById('title').select();
+        });
+    </script>
+</body>
+</html>

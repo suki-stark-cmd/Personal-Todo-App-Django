@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ todo.title }} - Todo Detail</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'tasks/css/modern-style.css' %}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>📋 {{ todo.title }}</h1>
+            <p>Task Details and Subtasks</p>
+        </div>
+
+        <!-- Navigation -->
+        <div class="nav-buttons">
+            <a href="{% url 'todo_list' %}" class="btn btn-secondary">
+                ← Back to List
+            </a>
+            <a href="{% url 'edit_todo' todo.id %}" class="btn btn-primary">
+                ✏️ Edit Task
+            </a>
+        </div>
+
+        <div class="todo-container">
+            <!-- Main Task Details -->
+            <div class="todo-detail-card">
+                <div class="todo-detail-header">
+                    <div class="task-status">
+                        {% if todo.completed %}
+                            <span class="status-badge completed">✅ Completed</span>
+                        {% else %}
+                            <span class="status-badge pending">⏳ Pending</span>
+                        {% endif %}
+                        
+                        {% if todo.category %}
+                            <span class="category-badge" style="background-color: {{ todo.category.color }}20; color: {{ todo.category.color }};">
+                                {{ todo.category.icon }} {{ todo.category.name }}
+                            </span>
+                        {% endif %}
+                        
+                        <span class="priority-badge priority-{{ todo.priority }}">
+                            {{ todo.get_priority_display }}
+                        </span>
+                        
+                        {% if todo.is_recurring %}
+                            <span class="recurring-badge">🔄 Recurring</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="task-content">
+                    {% if todo.description %}
+                        <div class="task-description">
+                            <h3>Description</h3>
+                            <p>{{ todo.description|linebreaks }}</p>
+                        </div>
+                    {% endif %}
+
+                    <div class="task-meta">
+                        <div class="meta-grid">
+                            <div class="meta-item">
+                                <span class="meta-label">📅 Created</span>
+                                <span class="meta-value">{{ todo.created_at|date:"M d, Y H:i" }}</span>
+                            </div>
+                            
+                            {% if todo.due_date %}
+                                <div class="meta-item">
+                                    <span class="meta-label">⏰ Due Date</span>
+                                    <span class="meta-value">{{ todo.due_date|date:"M d, Y H:i" }}</span>
+                                </div>
+                            {% endif %}
+                            
+                            {% if todo.completed_at %}
+                                <div class="meta-item">
+                                    <span class="meta-label">✅ Completed</span>
+                                    <span class="meta-value">{{ todo.completed_at|date:"M d, Y H:i" }}</span>
+                                </div>
+                            {% endif %}
+                            
+                            {% if todo.is_recurring %}
+                                <div class="meta-item">
+                                    <span class="meta-label">🔄 Recurrence</span>
+                                    <span class="meta-value">{{ todo.get_recurrence_type_display }}</span>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Task Actions -->
+                <div class="task-actions">
+                    <a href="{% url 'complete_todo' todo.id %}" class="btn {% if todo.completed %}btn-warning{% else %}btn-success{% endif %}">
+                        {% if todo.completed %}
+                            ↩️ Mark as Pending
+                        {% else %}
+                            ✅ Mark as Complete
+                        {% endif %}
+                    </a>
+                    <button onclick="startPomodoro({{ todo.id }})" class="btn btn-info">
+                        🍅 Start Pomodoro
+                    </button>
+                    <a href="{% url 'add_todo' %}?parent={{ todo.id }}" class="btn btn-secondary">
+                        ➕ Add Subtask
+                    </a>
+                </div>
+            </div>
+
+            <!-- Subtasks Section -->
+            {% if subtasks %}
+                <div class="subtasks-section">
+                    <h2>📝 Subtasks ({{ subtasks|length }})</h2>
+                    
+                    <!-- Progress Bar -->
+                    <div class="subtasks-progress">
+                        <span class="progress-text">{{ todo.completion_percentage|floatformat:0 }}% complete</span>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: {{ todo.completion_percentage }}%"></div>
+                        </div>
+                    </div>
+
+                    <div class="subtasks-list">
+                        {% for subtask in subtasks %}
+                            <div class="subtask-item {% if subtask.completed %}completed{% endif %}">
+                                <div class="subtask-content">
+                                    <h4 class="subtask-title">{{ subtask.title }}</h4>
+                                    {% if subtask.description %}
+                                        <p class="subtask-description">{{ subtask.description|truncatewords:20 }}</p>
+                                    {% endif %}
+                                    
+                                    <div class="subtask-meta">
+                                        <span class="priority-badge priority-{{ subtask.priority }}">
+                                            {{ subtask.get_priority_display }}
+                                        </span>
+                                        {% if subtask.due_date %}
+                                            <span class="due-date">⏰ {{ subtask.due_date|date:"M d, Y" }}</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                
+                                <div class="subtask-actions">
+                                    <a href="{% url 'complete_todo' subtask.id %}" class="btn btn-sm {% if subtask.completed %}btn-warning{% else %}btn-success{% endif %}">
+                                        {% if subtask.completed %}↩️{% else %}✅{% endif %}
+                                    </a>
+                                    <a href="{% url 'edit_todo' subtask.id %}" class="btn btn-sm btn-secondary">✏️</a>
+                                    <a href="{% url 'delete_todo' subtask.id %}" class="btn btn-sm btn-danger" onclick="return confirm('Delete this subtask?')">🗑️</a>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% else %}
+                <div class="no-subtasks">
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📝</div>
+                        <h3>No subtasks yet</h3>
+                        <p>Break this task down into smaller, manageable steps.</p>
+                        <a href="{% url 'add_todo' %}?parent={{ todo.id }}" class="btn btn-primary">
+                            ➕ Add First Subtask
+                        </a>
+                    </div>
+                </div>
+            {% endif %}
+
+            <!-- Pomodoro Sessions -->
+            {% if pomodoro_sessions %}
+                <div class="pomodoro-section">
+                    <h2>🍅 Recent Pomodoro Sessions</h2>
+                    <div class="pomodoro-list">
+                        {% for session in pomodoro_sessions %}
+                            <div class="pomodoro-item">
+                                <div class="session-info">
+                                    <span class="session-type">Pomodoro Session</span>
+                                    <span class="session-duration">{{ session.actual_duration|default:"—" }} minutes</span>
+                                </div>
+                                <div class="session-date">
+                                    {{ session.start_time|date:"M d, Y H:i" }}
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Pomodoro Timer Modal -->
+    <div id="pomodoroModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>🍅 Pomodoro Timer</h2>
+            <div id="timerDisplay">25:00</div>
+            <div class="timer-controls">
+                <button id="startTimer" class="btn btn-success">Start</button>
+                <button id="pauseTimer" class="btn btn-warning">Pause</button>
+                <button id="stopTimer" class="btn btn-danger">Stop</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Pomodoro Timer JavaScript (same as in todo_list.html)
+        let pomodoroInterval;
+        let currentSessionId;
+        let timeLeft = 25 * 60;
+        let isRunning = false;
+
+        function startPomodoro(todoId) {
+            document.getElementById('pomodoroModal').style.display = 'block';
+            
+            fetch(`/pomodoro/start/${todoId}/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': getCookie('csrftoken'),
+                },
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    currentSessionId = data.session_id;
+                }
+            });
+        }
+
+        function startTimer() {
+            if (!isRunning) {
+                isRunning = true;
+                pomodoroInterval = setInterval(updateTimer, 1000);
+            }
+        }
+
+        function pauseTimer() {
+            isRunning = false;
+            clearInterval(pomodoroInterval);
+        }
+
+        function stopTimer() {
+            isRunning = false;
+            clearInterval(pomodoroInterval);
+            timeLeft = 25 * 60;
+            updateDisplay();
+            
+            if (currentSessionId) {
+                fetch(`/pomodoro/end/${currentSessionId}/`, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': getCookie('csrftoken'),
+                    },
+                });
+            }
+        }
+
+        function updateTimer() {
+            timeLeft--;
+            updateDisplay();
+            
+            if (timeLeft <= 0) {
+                stopTimer();
+                alert('Pomodoro session completed! Take a break.');
+            }
+        }
+
+        function updateDisplay() {
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            document.getElementById('timerDisplay').textContent = 
+                `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+
+        // Event listeners
+        document.getElementById('startTimer').addEventListener('click', startTimer);
+        document.getElementById('pauseTimer').addEventListener('click', pauseTimer);
+        document.getElementById('stopTimer').addEventListener('click', stopTimer);
+
+        // Modal controls
+        document.querySelector('.close').addEventListener('click', function() {
+            document.getElementById('pomodoroModal').style.display = 'none';
+        });
+
+        window.addEventListener('click', function(event) {
+            if (event.target === document.getElementById('pomodoroModal')) {
+                document.getElementById('pomodoroModal').style.display = 'none';
+            }
+        });
+
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+    </script>
+</body>
+</html>

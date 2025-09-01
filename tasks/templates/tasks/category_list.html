@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Categories - Todo List</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'tasks/css/modern-style.css' %}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>🏷️ Categories</h1>
+            <p>Organize your tasks with categories</p>
+        </div>
+
+        <!-- Navigation -->
+        <div class="nav-buttons">
+            <a href="{% url 'todo_list' %}" class="btn btn-secondary">
+                ← Back to Todos
+            </a>
+            <a href="{% url 'add_category' %}" class="btn btn-primary">
+                ➕ Add Category
+            </a>
+        </div>
+
+        <div class="todo-container">
+            {% if categories %}
+                <div class="categories-grid">
+                    {% for category in categories %}
+                        <div class="category-card" style="border-left: 4px solid {{ category.color }};">
+                            <div class="category-header">
+                                <span class="category-icon">{{ category.icon }}</span>
+                                <h3 class="category-name">{{ category.name }}</h3>
+                            </div>
+                            
+                            <div class="category-stats">
+                                <span class="todo-count">{{ category.todo_count }} task{{ category.todo_count|pluralize }}</span>
+                                <span class="category-color" style="background-color: {{ category.color }};"></span>
+                            </div>
+                            
+                            <div class="category-actions">
+                                <a href="{% url 'todo_list' %}?category={{ category.id }}" class="btn btn-sm btn-secondary">
+                                    📋 View Tasks
+                                </a>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <div class="empty-state-icon">🏷️</div>
+                    <h3>No categories yet!</h3>
+                    <p>Create categories to organize your tasks by type, project, or priority.</p>
+                    <a href="{% url 'add_category' %}" class="btn btn-primary">
+                        ➕ Create Your First Category
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</body>
+</html>

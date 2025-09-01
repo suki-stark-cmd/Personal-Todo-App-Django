@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Todo List</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'tasks/css/modern-style.css' %}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>✨ My Todo List</h1>
+            <p>Stay organized and get things done!</p>
+        </div>
+
+        <!-- Navigation -->
+        <div class="nav-buttons">
+            <a href="{% url 'add_todo' %}" class="btn btn-primary">
+                ➕ Add New Todo
+            </a>
+            <a href="{% url 'category_list' %}" class="btn btn-secondary">
+                🏷️ Categories
+            </a>
+            <a href="{% url 'todo_list' %}" class="btn btn-secondary">
+                📋 All Todos
+            </a>
+        </div>
+
+        <div class="todo-container">
+            <!-- Statistics -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <span class="stat-number">{{ stats.total }}</span>
+                    <span class="stat-label">Total Tasks</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-number">{{ stats.pending }}</span>
+                    <span class="stat-label">Active</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-number">{{ stats.completed }}</span>
+                    <span class="stat-label">Completed</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-number">{{ stats.overdue }}</span>
+                    <span class="stat-label">Overdue</span>
+                </div>
+            </div>
+
+            <!-- Search and Filter Bar -->
+            <div class="search-filter-bar">
+                <form method="get" class="search-form">
+                    <input type="text" name="search" value="{{ search_query }}" placeholder="Search todos..." class="search-input">
+                    <select name="category" class="filter-select">
+                        <option value="">All Categories</option>
+                        {% for category in categories %}
+                            <option value="{{ category.id }}" {% if category_filter == category.id|stringformat:"s" %}selected{% endif %}>
+                                {{ category.icon }} {{ category.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                    <button type="submit" class="btn btn-secondary">🔍 Search</button>
+                </form>
+            </div>
+
+            <!-- Filters -->
+            <div class="filters">
+                <a href="?filter=all{% if search_query %}&search={{ search_query }}{% endif %}{% if category_filter %}&category={{ category_filter }}{% endif %}" 
+                   class="filter-btn {% if not request.GET.filter or request.GET.filter == 'all' %}active{% endif %}">All</a>
+                <a href="?filter=active{% if search_query %}&search={{ search_query }}{% endif %}{% if category_filter %}&category={{ category_filter }}{% endif %}" 
+                   class="filter-btn {% if request.GET.filter == 'active' %}active{% endif %}">Active</a>
+                <a href="?filter=completed{% if search_query %}&search={{ search_query }}{% endif %}{% if category_filter %}&category={{ category_filter }}{% endif %}" 
+                   class="filter-btn {% if request.GET.filter == 'completed' %}active{% endif %}">Completed</a>
+                <a href="?filter=overdue{% if search_query %}&search={{ search_query }}{% endif %}{% if category_filter %}&category={{ category_filter }}{% endif %}" 
+                   class="filter-btn {% if request.GET.filter == 'overdue' %}active{% endif %}">Overdue</a>
+                <a href="?filter=high{% if search_query %}&search={{ search_query }}{% endif %}{% if category_filter %}&category={{ category_filter }}{% endif %}" 
+                   class="filter-btn {% if request.GET.filter == 'high' %}active{% endif %}">High Priority</a>
+            </div>
+
+            <!-- Todo List -->
+            <div class="todo-list">
+                {% if todos %}
+                    {% for todo in todos %}
+                        <div class="todo-item {% if todo.completed %}completed{% endif %} {% if todo.is_overdue %}overdue{% endif %} priority-{{ todo.priority }}">
+                            <!-- Todo Header -->
+                            <div class="todo-header">
+                                <h3 class="todo-title">
+                                    <a href="{% url 'todo_detail' todo.id %}" class="todo-link">{{ todo.title }}</a>
+                                    {% if todo.is_recurring %}
+                                        <span class="recurring-badge">🔄</span>
+                                    {% endif %}
+                                </h3>
+                                <div class="todo-badges">
+                                    {% if todo.category %}
+                                        <span class="category-badge" style="background-color: {{ todo.category.color }}20; color: {{ todo.category.color }};">
+                                            {{ todo.category.icon }} {{ todo.category.name }}
+                                        </span>
+                                    {% endif %}
+                                    <span class="priority-badge priority-{{ todo.priority }}">
+                                        {{ todo.get_priority_display }}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <!-- Todo Description -->
+                            {% if todo.description %}
+                                <p class="todo-description">{{ todo.description|truncatewords:15 }}</p>
+                            {% endif %}
+
+                            <!-- Subtasks Progress -->
+                            {% if todo.subtasks.count > 0 %}
+                                <div class="subtasks-progress">
+                                    <span class="progress-text">{{ todo.completion_percentage|floatformat:0 }}% complete ({{ todo.subtasks_completed }}/{{ todo.subtasks.count }} subtasks)</span>
+                                    <div class="progress-bar">
+                                        <div class="progress-fill" style="width: {{ todo.completion_percentage }}%"></div>
+                                    </div>
+                                </div>
+                            {% endif %}
+
+                            <!-- Todo Meta Information -->
+                            <div class="todo-meta">
+                                <div class="meta-item">
+                                    <span>📅</span>
+                                    <span>Created: {{ todo.created_at|date:"M d, Y" }}</span>
+                                </div>
+                                {% if todo.due_date %}
+                                    <div class="meta-item">
+                                        <span>⏰</span>
+                                        <span>Due: {{ todo.due_date|date:"M d, Y H:i" }}</span>
+                                    </div>
+                                {% endif %}
+                                {% if todo.is_overdue and not todo.completed %}
+                                    <div class="meta-item">
+                                        <span>⚠️</span>
+                                        <span style="color: var(--danger-color); font-weight: 600;">Overdue</span>
+                                    </div>
+                                {% endif %}
+                                {% if todo.is_recurring %}
+                                    <div class="meta-item">
+                                        <span>🔄</span>
+                                        <span>Repeats {{ todo.get_recurrence_type_display }}</span>
+                                    </div>
+                                {% endif %}
+                            </div>
+
+                            <!-- Todo Actions -->
+                            <div class="todo-actions">
+                                <a href="{% url 'complete_todo' todo.id %}" class="btn btn-sm {% if todo.completed %}btn-warning{% else %}btn-success{% endif %}">
+                                    {% if todo.completed %}
+                                        ↩️ Undo
+                                    {% else %}
+                                        ✅ Complete
+                                    {% endif %}
+                                </a>
+                                <button onclick="startPomodoro({{ todo.id }})" class="btn btn-sm btn-info">
+                                    🍅 Pomodoro
+                                </button>
+                                <a href="{% url 'add_todo' %}?parent={{ todo.id }}" class="btn btn-sm btn-secondary">
+                                    ➕ Add Subtask
+                                </a>
+                                <a href="{% url 'edit_todo' todo.id %}" class="btn btn-sm btn-secondary">
+                                    ✏️ Edit
+                                </a>
+                                <a href="{% url 'delete_todo' todo.id %}" class="btn btn-sm btn-danger" onclick="return confirm('Are you sure you want to delete this todo?')">
+                                    🗑️ Delete
+                                </a>
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <!-- Empty State -->
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📝</div>
+                        <h3>No todos yet!</h3>
+                        <p>Create your first todo to get started with organizing your tasks.</p>
+                        <a href="{% url 'add_todo' %}" class="btn btn-primary">
+                            ➕ Add Your First Todo
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Pomodoro Timer Modal -->
+    <div id="pomodoroModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>🍅 Pomodoro Timer</h2>
+            <div id="timerDisplay">25:00</div>
+            <div class="timer-controls">
+                <button id="startTimer" class="btn btn-success">Start</button>
+                <button id="pauseTimer" class="btn btn-warning">Pause</button>
+                <button id="stopTimer" class="btn btn-danger">Stop</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Pomodoro Timer JavaScript
+        let pomodoroInterval;
+        let currentSessionId;
+        let timeLeft = 25 * 60; // 25 minutes in seconds
+        let isRunning = false;
+
+        function startPomodoro(todoId) {
+            document.getElementById('pomodoroModal').style.display = 'block';
+            
+            fetch(`/pomodoro/start/${todoId}/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': getCookie('csrftoken'),
+                },
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    currentSessionId = data.session_id;
+                }
+            });
+        }
+
+        function startTimer() {
+            if (!isRunning) {
+                isRunning = true;
+                pomodoroInterval = setInterval(updateTimer, 1000);
+            }
+        }
+
+        function pauseTimer() {
+            isRunning = false;
+            clearInterval(pomodoroInterval);
+        }
+
+        function stopTimer() {
+            isRunning = false;
+            clearInterval(pomodoroInterval);
+            timeLeft = 25 * 60;
+            updateDisplay();
+            
+            if (currentSessionId) {
+                fetch(`/pomodoro/end/${currentSessionId}/`, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': getCookie('csrftoken'),
+                    },
+                });
+            }
+        }
+
+        function updateTimer() {
+            timeLeft--;
+            updateDisplay();
+            
+            if (timeLeft <= 0) {
+                stopTimer();
+                alert('Pomodoro session completed! Take a break.');
+            }
+        }
+
+        function updateDisplay() {
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            document.getElementById('timerDisplay').textContent = 
+                `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+
+        // Event listeners
+        document.getElementById('startTimer').addEventListener('click', startTimer);
+        document.getElementById('pauseTimer').addEventListener('click', pauseTimer);
+        document.getElementById('stopTimer').addEventListener('click', stopTimer);
+
+        // Modal controls
+        document.querySelector('.close').addEventListener('click', function() {
+            document.getElementById('pomodoroModal').style.display = 'none';
+        });
+
+        window.addEventListener('click', function(event) {
+            if (event.target === document.getElementById('pomodoroModal')) {
+                document.getElementById('pomodoroModal').style.display = 'none';
+            }
+        });
+
+        // CSRF token helper
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+    </script>
+</body>
+</html>

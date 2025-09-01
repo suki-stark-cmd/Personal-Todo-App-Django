@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add New Todo</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'tasks/css/modern-style.css' %}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>➕ Add New Todo</h1>
+            <p>
+                {% if parent_todo %}
+                    Adding subtask to: <strong>{{ parent_todo.title }}</strong>
+                {% else %}
+                    Create a new task to stay organized
+                {% endif %}
+            </p>
+        </div>
+
+        <!-- Navigation -->
+        <div class="nav-buttons">
+            {% if parent_todo %}
+                <a href="{% url 'todo_detail' parent_todo.id %}" class="btn btn-secondary">
+                    ← Back to {{ parent_todo.title }}
+                </a>
+            {% else %}
+                <a href="{% url 'todo_list' %}" class="btn btn-secondary">
+                    ← Back to List
+                </a>
+            {% endif %}
+            <a href="{% url 'category_list' %}" class="btn btn-secondary">
+                🏷️ Manage Categories
+            </a>
+        </div>
+
+        <!-- Form Container -->
+        <div class="form-container">
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+
+            <form method="post" class="todo-form">
+                {% csrf_token %}
+                
+                {% if parent_todo %}
+                    <input type="hidden" name="parent_todo" value="{{ parent_todo.id }}">
+                {% endif %}
+                
+                <div class="form-group">
+                    <label for="title">Todo Title *</label>
+                    <input type="text" 
+                           id="title" 
+                           name="title" 
+                           class="form-control" 
+                           required 
+                           maxlength="200" 
+                           placeholder="{% if parent_todo %}Enter subtask title...{% else %}Enter your todo title...{% endif %}"
+                           autocomplete="off">
+                </div>
+
+                <div class="form-group">
+                    <label for="description">Description</label>
+                    <textarea id="description" 
+                              name="description" 
+                              class="form-control" 
+                              rows="4" 
+                              placeholder="Optional: Add more details about your todo..."></textarea>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="category">Category</label>
+                        <select id="category" name="category" class="form-control">
+                            <option value="">No Category</option>
+                            {% for category in categories %}
+                                <option value="{{ category.id }}">{{ category.icon }} {{ category.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="priority">Priority</label>
+                        <select id="priority" name="priority" class="form-control">
+                            <option value="low">🟢 Low Priority</option>
+                            <option value="medium" selected>🟡 Medium Priority</option>
+                            <option value="high">🔴 High Priority</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="due_date">Due Date & Time</label>
+                    <input type="datetime-local" 
+                           id="due_date" 
+                           name="due_date" 
+                           class="form-control"
+                           min="{{ now|date:'Y-m-d\TH:i' }}">
+                    <small style="color: var(--text-muted); font-size: 0.85rem; margin-top: 0.25rem; display: block;">
+                        Optional: Set a deadline for this todo
+                    </small>
+                </div>
+
+                {% if not parent_todo %}
+                    <div class="form-group">
+                        <div class="checkbox-group">
+                            <input type="checkbox" id="is_recurring" name="is_recurring" onchange="toggleRecurrence()">
+                            <label for="is_recurring">🔄 Make this a recurring task</label>
+                        </div>
+                    </div>
+
+                    <div id="recurrence-options" style="display: none;">
+                        <div class="form-group">
+                            <label for="recurrence_type">Repeat</label>
+                            <select id="recurrence_type" name="recurrence_type" class="form-control">
+                                {% for value, label in recurrence_choices %}
+                                    <option value="{{ value }}">{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                {% endif %}
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">
+                        ✅ {% if parent_todo %}Create Subtask{% else %}Create Todo{% endif %}
+                    </button>
+                    {% if parent_todo %}
+                        <a href="{% url 'todo_detail' parent_todo.id %}" class="btn btn-secondary">
+                            ❌ Cancel
+                        </a>
+                    {% else %}
+                        <a href="{% url 'todo_list' %}" class="btn btn-secondary">
+                            ❌ Cancel
+                        </a>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Set minimum date to current date/time
+        document.addEventListener('DOMContentLoaded', function() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            
+            const minDateTime = `${year}-${month}-${day}T${hours}:${minutes}`;
+            document.getElementById('due_date').min = minDateTime;
+            
+            // Auto-focus on title field
+            document.getElementById('title').focus();
+        });
+
+        function toggleRecurrence() {
+            const checkbox = document.getElementById('is_recurring');
+            const options = document.getElementById('recurrence-options');
+            
+            if (checkbox.checked) {
+                options.style.display = 'block';
+            } else {
+                options.style.display = 'none';
+            }
+        }
+    </script>
+</body>
+</html>

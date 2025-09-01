@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Todo</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'tasks/css/style.css' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1><i class="fas fa-edit"></i> Edit Todo</h1>
+            <a href="{% url 'todo_list' %}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Back to List
+            </a>
+        </header>
+
+        <!-- Messages -->
+        {% if messages %}
+            <div class="messages">
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }}">
+                        <i class="fas fa-info-circle"></i>
+                        {{ message }}
+                        <button class="close-btn" onclick="this.parentElement.style.display='none'">×</button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+        
+        <div class="form-container">
+            <form method="post" class="todo-form">
+                {% csrf_token %}
+                
+                <div class="form-group">
+                    <label for="title">
+                        <i class="fas fa-heading"></i> Title *
+                    </label>
+                    <input type="text" 
+                           id="title" 
+                           name="title" 
+                           required 
+                           maxlength="200" 
+                           value="{{ todo.title }}"
+                           placeholder="Enter your todo title..."
+                           class="form-input">
+                </div>
+
+                <div class="form-group">
+                    <label for="description">
+                        <i class="fas fa-align-left"></i> Description
+                    </label>
+                    <textarea id="description" 
+                              name="description" 
+                              placeholder="Add more details about this todo..."
+                              class="form-textarea"
+                              rows="3">{{ todo.description|default:"" }}</textarea>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group half">
+                        <label for="priority">
+                            <i class="fas fa-flag"></i> Priority
+                        </label>
+                        <select id="priority" name="priority" class="form-select">
+                            <option value="low" {% if todo.priority == 'low' %}selected{% endif %}>🟢 Low</option>
+                            <option value="medium" {% if todo.priority == 'medium' %}selected{% endif %}>🟡 Medium</option>
+                            <option value="high" {% if todo.priority == 'high' %}selected{% endif %}>🔴 High</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group half">
+                        <label for="due_date">
+                            <i class="fas fa-calendar-alt"></i> Due Date
+                        </label>
+                        <input type="datetime-local" 
+                               id="due_date" 
+                               name="due_date" 
+                               value="{{ due_date_formatted|default:"" }}"
+                               class="form-input">
+                    </div>
+                </div>
+
+                <!-- Todo Status Info -->
+                <div class="todo-info">
+                    <div class="info-row">
+                        <strong>Status:</strong>
+                        {% if todo.completed %}
+                            <span class="status-badge completed">
+                                <i class="fas fa-check-circle"></i> Completed
+                            </span>
+                        {% else %}
+                            <span class="status-badge pending">
+                                <i class="fas fa-clock"></i> Pending
+                            </span>
+                        {% endif %}
+                    </div>
+                    <div class="info-row">
+                        <strong>Created:</strong> {{ todo.created_at|date:"M d, Y H:i" }}
+                    </div>
+                    {% if todo.updated_at != todo.created_at %}
+                        <div class="info-row">
+                            <strong>Last Updated:</strong> {{ todo.updated_at|date:"M d, Y H:i" }}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i> Update Todo
+                    </button>
+                    <a href="{% url 'complete_todo' todo.id %}" 
+                       class="btn {% if todo.completed %}btn-warning{% else %}btn-success{% endif %}">
+                        {% if todo.completed %}
+                            <i class="fas fa-undo"></i> Mark as Pending
+                        {% else %}
+                            <i class="fas fa-check"></i> Mark as Complete
+                        {% endif %}
+                    </a>
+                    <a href="{% url 'todo_list' %}" class="btn btn-secondary">
+                        <i class="fas fa-times"></i> Cancel
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Auto-hide messages after 5 seconds
+        setTimeout(() => {
+            const alerts = document.querySelectorAll('.alert');
+            alerts.forEach(alert => {
+                alert.style.opacity = '0';
+                setTimeout(() => alert.remove(), 300);
+            });
+        }, 5000);
+    </script>
+</body>
+</html>
